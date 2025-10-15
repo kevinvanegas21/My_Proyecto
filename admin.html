@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Panel de Administrador</title>
+
+  <!-- Tu CSS base -->
+  <link rel="stylesheet" href="./assets/styles/style.css"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/boxicons@latest/css/boxicons.min.css"/>
+
+  <style>
+    /* ---- Estilos mínimos del panel (puedes pasarlos a tu CSS) ---- */
+    main{ padding: 90px 20px 30px; max-width:1200px; margin:0 auto; }
+    .grid{ display:grid; gap:14px; }
+    .kpis{ grid-template-columns: repeat(5, minmax(140px,1fr)); }
+    .card{ background:#fff; border-radius:12px; box-shadow:0 6px 15px rgba(0,0,0,.08); padding:16px; }
+    .kpi h4{ font-size:.9rem; color:#666; margin-bottom:6px }
+    .kpi .num{ font-size:1.6rem; font-weight:700 }
+    .tabs{ display:flex; gap:10px; margin:8px 0 14px }
+    .tab{ padding:8px 12px; border-radius:10px; border:1px solid #e5e7eb; cursor:pointer; background:#fff }
+    .tab.active{ background:#111827; color:#fff; border-color:#111827 }
+    .toolbar{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:10px 0 }
+    .toolbar input, .toolbar select{ padding:8px 10px; border:1px solid #e5e7eb; border-radius:8px }
+    .toolbar .spacer{ flex:1 }
+    table{ width:100%; border-collapse:collapse; }
+    th, td{ padding:10px 8px; border-bottom:1px solid #f0f0f0; text-align:left; font-size:.92rem }
+    th{ color:#555; font-weight:600 }
+    .badge{ padding:4px 8px; border-radius:999px; font-size:.78rem; display:inline-block }
+    .ok{ background:#ecfdf5; color:#047857 }        /* verde suave */
+    .err{ background:#fef2f2; color:#b91c1c }       /* rojo suave */
+    .muted{ color:#6b7280 }
+    .paginate{ display:flex; gap:8px; justify-content:flex-end; align-items:center; padding-top:8px }
+    .btn{ padding:8px 12px; border-radius:10px; border:1px solid #e5e7eb; background:#fff; cursor:pointer }
+    .btn.primary{ background:#111827; color:#fff; border-color:#111827 }
+    .hidden{ display:none }
+  </style>
+</head>
+<body>
+  <!-- HEADER (reutilizado) -->
+  <header class="header">
+    <div class="header__container">
+      <img src="imagenes/icono.png" class="header__img"/>
+      <div class="header__search">
+        <input type="search" id="globalSearch" placeholder="Buscar..." class="header__input"/>
+        <i class="bx bx-search"></i>
+      </div>
+      <div class="header__toggle">
+        <i class="bx bx-menu" id="header-toggle"></i>
+      </div>
+    </div>
+  </header>
+
+  <!-- NAV (reutilizado) -->
+  <div class="nav" id="navbar">
+    <nav class="nav__container">
+      <div>
+        <a href="#" class="nav__link nav__logo"><span class="nav__logo-name">ADMIN</span></a>
+        <div class="nav__list">
+          <div class="nav__items">
+            <h3 class="nav__subtitle">Panel</h3>
+            <a href="#/dashboard" class="nav__link"><i class="bx bx-grid-alt nav__icon"></i><span class="nav__name">Dashboard</span></a>
+            <a href="#/scans" class="nav__link"><i class="bx bx-scan nav__icon"></i><span class="nav__name">Escaneos</span></a>
+            <a href="#/users" class="nav__link"><i class="bx bx-user nav__icon"></i><span class="nav__name">Usuarios</span></a>
+            <a href="#/qrs" class="nav__link"><i class="bx bx-qr nav__icon"></i><span class="nav__name">QRs emitidos</span></a>
+            <a href="#/settings" class="nav__link"><i class="bx bx-cog nav__icon"></i><span class="nav__name">Ajustes</span></a>
+          </div>
+        </div>
+      </div>
+      <a href="#" class="nav__link nav__logout" id="btnLogout">
+        <i class="bx bx-log-out nav__icon"></i><span class="nav__name">Cerrar sesión</span>
+      </a>
+    </nav>
+  </div>
+
+  <!-- CONTENIDO -->
+  <main id="app">
+    <!-- DASHBOARD -->
+    <section id="view-dashboard" class="grid">
+      <div class="grid kpis">
+        <div class="card kpi"><h4>Escaneos hoy</h4><div class="num" id="kpi-hoy">0</div></div>
+        <div class="card kpi"><h4>Este mes</h4><div class="num" id="kpi-mes">0</div></div>
+        <div class="card kpi"><h4>Válidos</h4><div class="num" id="kpi-validos">0</div></div>
+        <div class="card kpi"><h4>Rechazados</h4><div class="num" id="kpi-rechazados">0</div></div>
+        <div class="card kpi"><h4>Visitantes únicos</h4><div class="num" id="kpi-unicos">0</div></div>
+      </div>
+
+      <div class="card">
+        <div class="tabs">
+          <button class="tab active" data-tab="ultimos">Últimos 20</button>
+          <button class="tab" data-tab="hoy">Solo hoy</button>
+          <button class="tab" data-tab="rechazados">Rechazados</button>
+        </div>
+        <div class="toolbar">
+          <input type="date" id="fFrom"/>
+          <input type="date" id="fTo"/>
+          <select id="fEstado">
+            <option value="">Estado: todos</option>
+            <option value="valido">Válidos</option>
+            <option value="rechazado">Rechazados</option>
+          </select>
+          <input type="text" id="fQuery" placeholder="Buscar por nombre, doc, puesto…"/>
+          <div class="spacer"></div>
+          <button class="btn" id="btnClear">Limpiar</button>
+          <button class="btn primary" id="btnExport">Exportar CSV</button>
+        </div>
+
+        <div class="table-wrap">
+          <table id="tblEvents">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Movimiento</th>
+                <th>Estado</th>
+                <th>Nombre</th>
+                <th>Documento</th>
+                <th>Puesto</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <div class="paginate">
+            <button class="btn" id="prevPage">«</button>
+            <span class="muted" id="pageInfo">Página 1/1</span>
+            <button class="btn" id="nextPage">»</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ESCANEOS (misma tabla, vista dedicada) -->
+    <section id="view-scans" class="hidden">
+      <div class="card">
+        <h3 style="margin-bottom:8px">Escaneos</h3>
+        <!-- Reuso del toolbar/tabla -->
+        <div id="scansMount"></div>
+      </div>
+    </section>
+
+    <!-- USUARIOS (placeholder funcional) -->
+    <section id="view-users" class="hidden">
+      <div class="card">
+        <div class="toolbar">
+          <input type="text" id="uQuery" placeholder="Buscar usuarios…"/>
+          <div class="spacer"></div>
+          <button class="btn primary" id="btnNuevoUsuario">Nuevo usuario</button>
+        </div>
+        <table id="tblUsers"><thead><tr>
+          <th>Nombre</th><th>Documento</th><th>Rol</th><th>Estado</th><th>Acciones</th>
+        </tr></thead><tbody></tbody></table>
+      </div>
+    </section>
+
+    <!-- QRS EMITIDOS (placeholder funcional) -->
+    <section id="view-qrs" class="hidden">
+      <div class="card">
+        <div class="toolbar">
+          <input type="text" id="qQuery" placeholder="Buscar QRs…"/>
+        </div>
+        <table id="tblQrs"><thead><tr>
+          <th>Etiqueta</th><th>Asignado a</th><th>Usos</th><th>Expira</th><th>Estado</th>
+        </tr></thead><tbody></tbody></table>
+      </div>
+    </section>
+
+    <!-- AJUSTES -->
+    <section id="view-settings" class="hidden">
+      <div class="card">
+        <h3>Ajustes</h3>
+        <p class="muted">Aquí irían parámetros del sistema, branding, etc.</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="./assets/js/admin.js"></script>
+</body>
+</html>

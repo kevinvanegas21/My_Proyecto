@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Barra Lateral - Kenyo León</title>
+    <link rel="stylesheet" href="./assets/styles/style.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/boxicons@latest/css/boxicons.min.css"
+    />
+    <!-- Librería QR y SweetAlert -->
+    <script src="https://cdn.jsdelivr.net/gh/cozmo/jsQR/dist/jsQR.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        background-color: #f4f4f4;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0;
+        overflow: hidden;
+        background: url("imagenes/fondo1.jpg") no-repeat center center/cover;
+        animation: fondoCarrusel 15s infinite;
+      }
+      @keyframes fondoCarrusel {
+        0% {
+          background: url("imagenes/fondo1.jpg") no-repeat center center/cover;
+        }
+        33% {
+          background: url("imagenes/fondo2.jpeg") no-repeat center center/cover;
+        }
+        66% {
+          background: url("imagenes/fondo3.jpeg") no-repeat center center/cover;
+        }
+        100% {
+          background: url("imagenes/fondo1.jpg") no-repeat center center/cover;
+        }
+      }
+
+      /* Estilos del canvas QR */
+      #qr-canvas {
+        width: 100%;
+        max-width: 500px;
+        border: 2px solid #ccc;
+        border-radius: 10px;
+        box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.2);
+      }
+
+      /* Centrar el contenido principal */
+      .qr-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-direction: column;
+        min-height: 80vh;
+      }
+
+      .qr-box {
+        background: #fff;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0px 6px 15px rgba(0, 0, 0, 0.2);
+        text-align: center;
+      }
+
+      .qr-box h2 {
+        margin-bottom: 20px;
+        font-size: 1.5rem;
+        color: #333;
+      }
+    </style>
+  </head>
+  <body>
+    <!--HEADER-->
+    <header class="header">
+      <div class="header__container">
+        <img src="imagenes/icono.png" class="header__img" />
+        <div class="header__search">
+          <input type="search" placeholder="Buscar..." class="header__input" />
+          <i class="bx bx-search"></i>
+        </div>
+        <div class="header__toggle">
+          <i class="bx bx-menu" id="header-toggle"></i>
+        </div>
+      </div>
+    </header>
+
+    <!--NAV-->
+    <div class="nav" id="navbar">
+      <nav class="nav__container">
+        <div>
+          <a href="#" class="nav__link nav__logo">
+            <span class="nav__logo-name"> SISTEMAS </span>
+          </a>
+          <div class="nav__list">
+            <div class="nav__items">
+              <h3 class="nav__subtitle">Menú</h3>
+
+              <!-- 🔹 Nuevo botón Inicio -->
+              <a href="#" class="nav__link">
+                <i class="bx bx-home nav__icon"></i>
+                <span class="nav__name">Inicio</span>
+              </a>
+
+              <a href="#" class="nav__link">
+                <i class="bx bx-compass nav__icon"></i>
+                <span class="nav__name">Explorar</span>
+              </a>
+
+              <a href="#" class="nav__link">
+                <i class="bx bx-analyse nav__icon"></i>
+                <span class="nav__name">Análisis</span>
+              </a>
+            </div>
+          </div>
+        </div>
+        <!-- Botón de cerrar sesión con JS -->
+        <a href="#" class="nav__link nav__logout" onclick="cerrarSesion()">
+          <i class="bx bx-log-out nav__icon"></i>
+          <span class="nav__name">Cerrar sesión</span>
+        </a>
+      </nav>
+    </div>
+
+    <!--CONTENIDO-->
+    <main>
+      <section class="qr-container">
+        <div class="qr-box">
+          <h2>Lector de Código QR</h2>
+          <canvas id="qr-canvas"></canvas>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      // 🔹 Función de Cerrar Sesión (JS + SweetAlert)
+      function cerrarSesion() {
+        Swal.fire({
+          title: "¿Seguro que deseas salir?",
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonText: "Sí, salir",
+          cancelButtonText: "Cancelar",
+        }).then((result) => {
+          if (result.isConfirmed) {
+            // Redirigir al login
+            window.location.href = "iniciar_sesion.html"; // 👈 cambia la ruta si tu login tiene otro nombre
+          }
+        });
+      }
+
+      // 🔹 Escáner QR
+      const video = document.createElement("video");
+      const canvasElement = document.getElementById("qr-canvas");
+      const canvas = canvasElement.getContext("2d");
+
+      let scanning = false;
+
+      const encenderCamara = () => {
+        navigator.mediaDevices
+          .getUserMedia({ video: { facingMode: "environment" } })
+          .then(function (stream) {
+            scanning = true;
+            video.setAttribute("playsinline", true);
+            video.srcObject = stream;
+            video.play();
+            requestAnimationFrame(tick);
+          })
+          .catch((err) => {
+            Swal.fire("Error al acceder a la cámara: " + err.message);
+          });
+      };
+
+      function tick() {
+        if (video.readyState === video.HAVE_ENOUGH_DATA) {
+          canvasElement.height = video.videoHeight;
+          canvasElement.width = video.videoWidth;
+          canvas.drawImage(
+            video,
+            0,
+            0,
+            canvasElement.width,
+            canvasElement.height
+          );
+
+          const imageData = canvas.getImageData(
+            0,
+            0,
+            canvasElement.width,
+            canvasElement.height
+          );
+          const code = jsQR(
+            imageData.data,
+            imageData.width,
+            imageData.height
+          );
+
+          if (code) {
+            scanning = false; // detener temporalmente
+            Swal.fire(code.data).then(() => {
+              scanning = true; // reanudar escaneo
+              requestAnimationFrame(tick);
+            });
+            return;
+          }
+        }
+
+        if (scanning) {
+          requestAnimationFrame(tick);
+        }
+      }
+
+      window.onload = encenderCamara;
+    </script>
+  </body>
+</html>

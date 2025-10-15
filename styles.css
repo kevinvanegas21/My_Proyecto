@@ -1,0 +1,119 @@
+/* Variables */
+:root {
+    --header-height: 3.5rem;
+    --nav-width: 200px;
+    --primary-color: #004d4d;
+    --bg-color: #f8f9fa;
+    --card-bg: white;
+    --text-color: #212529;
+}
+
+/* Reset */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: "Poppins", sans-serif;
+}
+
+/* BODY */
+body {
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    display: flex;
+}
+
+/* HEADER */
+.header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: var(--header-height);
+    background-color: var(--primary-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 1rem;
+    z-index: 1000;
+}
+
+.header__search {
+    display: flex;
+    align-items: center;
+    background-color: #ffffff;
+    padding: 0.3rem 0.7rem;
+    border-radius: 20px;
+}
+
+.header__input {
+    border: none;
+    outline: none;
+    font-size: 14px;
+    padding: 5px;
+}
+
+/* SIDEBAR */
+.sidebar {
+    position: fixed;
+    top: var(--header-height);
+    left: 0;
+    width: var(--nav-width);
+    height: calc(100vh - var(--header-height));
+    background-color: #fff;
+    padding: 1rem;
+    box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
+}
+
+.sidebar a {
+    display: flex;
+    align-items: center;
+    color: #333;
+    text-decoration: none;
+    padding: 10px;
+    font-size: 14px;
+    transition: 0.3s;
+}
+
+.sidebar a:hover {
+    background-color: #e0e0e0;
+}
+
+/* CONTENIDO PRINCIPAL */
+.main-content {
+    margin-left: var(--nav-width);
+    padding: 20px;
+    width: calc(100% - var(--nav-width));
+    transition: margin-left 0.3s;
+}
+
+/* TARJETAS */
+.dashboard {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.card {
+    background: var(--card-bg);
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);
+    width: 250px;
+    text-align: center;
+}
+
+/* BOTÓN REGISTRAR */
+.btn-registrar {
+    background-color: var(--primary-color);
+    color: white;
+    padding: 10px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.btn-registrar:hover {
+    background-color: #003333;
+}

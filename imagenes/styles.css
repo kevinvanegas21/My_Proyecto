@@ -1,0 +1,66 @@
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap");
+
+:root {
+    --header-height: 3.5rem;
+    --nav-width: 219px;
+    --first-color: #087275;
+    --body-color: #dfdbdf;
+    --container-color: #27ce35;
+    --body-font: "Poppins", sans-serif;
+}
+
+body {
+    font-family: var(--body-font);
+    background-color: var(--body-color);
+    color: #020202;
+}
+
+.header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    background-color: var(--container-color);
+    padding: 0 1rem;
+    z-index: 100;
+}
+
+.header__container {
+    display: flex;
+    align-items: center;
+    height: var(--header-height);
+    justify-content: flex-end;
+}
+
+.header__search {
+    display: flex;
+    padding: 0.4rem 0.75rem;
+    background-color: #cecdcd;
+    border-radius: 0.25rem;
+}
+
+.nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    width: var(--nav-width);
+    background-color: var(--container-color);
+    padding-top: 3rem;
+}
+
+.nav__list {
+    display: grid;
+    gap: 1.5rem;
+}
+
+.nav__link {
+    display: flex;
+    align-items: center;
+    color: black;
+}
+
+.nav__icon {
+    font-size: 1.2rem;
+    margin-right: 0.5rem;
+}

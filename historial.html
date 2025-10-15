@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Historial de Ingresos</title>
+  <link rel="stylesheet" href="./assets/styles/style.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/boxicons@latest/css/boxicons.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    /* mismos estilos del archivo de entradas */
+    body{font-family:Arial,sans-serif;background:url("imagenes/fondo1.jpg") no-repeat center/cover;height:100vh;overflow:hidden;animation:fondoCarrusel 25s infinite}
+    @keyframes fondoCarrusel{0%{background:url("imagenes/fondo1.jpg") no-repeat center/cover}33%{background:url("imagenes/fondo2.jpeg") no-repeat center/cover}66%{background:url("imagenes/fondo3.jpeg") no-repeat center/cover}100%{background:url("imagenes/fondo1.jpg") no-repeat center/cover}}
+    main{display:flex;justify-content:center;align-items:center;flex-direction:column;min-height:85vh}
+    .historial-container{width:90%;max-width:950px;background:rgba(255,255,255,.9);border-radius:16px;padding:30px;box-shadow:0 5px 15px rgba(0,0,0,.25);text-align:center}
+    h2{color:#333;margin-bottom:20px}
+    .search-bar{margin-bottom:20px;display:flex;justify-content:center;gap:10px}
+    .search-bar input{padding:8px 12px;border-radius:8px;border:1px solid #aaa;width:250px}
+    .search-bar button{background:#2575fc;color:#fff;border:none;padding:8px 14px;border-radius:8px;cursor:pointer}
+    .search-bar button:hover{background:#1a5fd1}
+    table{width:100%;border-collapse:collapse;border-radius:12px;overflow:hidden}
+    th{background:#2575fc;color:#fff;padding:12px}
+    td{padding:10px;border-bottom:1px solid #ddd}
+    tr:hover{background:#f2f2f2}
+    .row-error{background:#ffeaea}
+    .muted{color:#777}
+  </style>
+</head>
+<body>
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header__container">
+      <img src="imagenes/icono.png" class="header__img" />
+      <div class="header__search">
+        <input type="search" placeholder="Buscar..." class="header__input" />
+        <i class="bx bx-search"></i>
+      </div>
+      <div class="header__toggle"><i class="bx bx-menu" id="header-toggle"></i></div>
+    </div>
+  </header>
+
+  <!-- NAV -->
+  <div class="nav" id="navbar">
+    <nav class="nav__container">
+      <div>
+        <a href="#" class="nav__link nav__logo"><span class="nav__logo-name"> SISTEMAS </span></a>
+        <div class="nav__list">
+          <div class="nav__items">
+            <h3 class="nav__subtitle">Menú</h3>
+            <a href="pruebas.html" class="nav__link"><i class="bx bx-home nav__icon"></i><span class="nav__name">Inicio</span></a>
+            <a href="historial.html" class="nav__link"><i class="bx bx-log-in nav__icon"></i><span class="nav__name">Entradas</span></a>
+            <a href="historial_salidas.html" class="nav__link"><i class="bx bx-log-out nav__icon"></i><span class="nav__name">Salidas</span></a>
+            <a href="generador.html" class="nav__link"><i class="bx bx-qr nav__icon"></i><span class="nav__name">Generar QR</span></a>
+          </div>
+        </div>
+      </div>
+      <a href="#" class="nav__link nav__logout" onclick="cerrarSesion()"><i class="bx bx-log-out nav__icon"></i><span class="nav__name">Cerrar sesión</span></a>
+    </nav>
+  </div>
+
+  <!-- CONTENIDO -->
+  <main>
+    <div class="historial-container">
+      <h2>📋 Historial de Ingresos</h2>
+      <div class="search-bar">
+        <input type="text" id="busqueda" placeholder="Buscar por nombre o tipo..." />
+        <button onclick="cargar()">🔄 Actualizar</button>
+      </div>
+
+      <table id="tabla">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Nombre</th>
+            <th>Tipo de Usuario</th>
+            <th>Fecha de ingreso</th>
+            <th>Resultado</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script>
+    const API_BASE = "http://localhost:3000";
+    const low = v => (v ?? "").toString().toLowerCase();
+    const fmt = d => { const t = new Date(d); return isNaN(t.getTime()) ? '<span class="muted">-</span>' : t.toLocaleString(); };
+
+    function cerrarSesion(){
+      Swal.fire({title:"¿Seguro que deseas salir?",icon:"warning",showCancelButton:true,confirmButtonText:"Sí, salir",cancelButtonText:"Cancelar"})
+        .then(r=>{ if(r.isConfirmed) location.href="iniciar_sesion.html"; });
+    }
+
+    async function cargar(){
+      const tbody = document.querySelector("#tabla tbody");
+      tbody.innerHTML = `<tr><td colspan="5" class="muted">Cargando...</td></tr>`;
+      try{
+        const r = await fetch(`${API_BASE}/api/historial/entradas`, {cache:"no-store"});
+        const raw = await r.text();
+        if(!r.ok) throw new Error(raw.slice(0,120));
+        const datos = JSON.parse(raw);
+        render(Array.isArray(datos)?datos:[]);
+      }catch(e){
+        tbody.innerHTML = `<tr><td colspan="5">❌ ${e.message}</td></tr>`;
+        Swal.fire("Error", e.message, "error");
+      }
+    }
+
+    function render(data){
+      const filtro = low(document.getElementById("busqueda").value.trim());
+      const tbody = document.querySelector("#tabla tbody"); tbody.innerHTML = "";
+      const arr = data.filter(d => low(d.nombre).includes(filtro) || low(d.tipo_usuario).includes(filtro));
+
+      if(arr.length===0){ tbody.innerHTML = '<tr><td colspan="5">⚠️ Sin resultados</td></tr>'; return; }
+
+      for(const r of arr){
+        const tr = document.createElement("tr");
+        if(low(r.resultado)==="vencido" || low(r.resultado)==="no encontrado") tr.classList.add("row-error");
+        tr.innerHTML = `
+          <td>${r.id ?? "-"}</td>
+          <td>${r.nombre ?? "-"}</td>
+          <td>${r.tipo_usuario ?? "-"}</td>
+          <td>${fmt(r.fecha_ingreso)}</td>
+          <td>${r.resultado ?? "-"}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    document.getElementById("busqueda").addEventListener("input", cargar);
+    window.onload = cargar;
+  </script>
+</body>
+</html>

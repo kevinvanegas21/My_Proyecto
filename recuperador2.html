@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Restablecer Contraseña</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f4f4;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      overflow: hidden;
+      background: url('imagenes/fondo1.jpg') no-repeat center center/cover;
+      animation: fondoCarrusel 25s infinite;
+    }
+
+    @keyframes fondoCarrusel {
+      0% { background: url('imagenes/fondo1.jpg') no-repeat center center/cover; }
+      33% { background: url('imagenes/fondo2.jpeg') no-repeat center center/cover; }
+      66% { background: url('imagenes/fondo3.jpeg') no-repeat center center/cover; }
+      100% { background: url('imagenes/fondo1.jpg') no-repeat center center/cover; }
+    }
+
+    .container {
+      background-color: rgba(255, 255, 255, 0.9);
+      border-radius: 3px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+      width: 450px;
+      padding: 25px;
+      text-align: center;
+    }
+
+    .container img {
+      width: 100px;
+      margin-bottom: 20px;
+    }
+
+    .container h2 {
+      margin-bottom: 20px;
+      color: #333;
+      font-size: 24px;
+    }
+
+    .container input[type="password"] {
+      width: 90%;
+      padding: 10px;
+      margin: 10px 0;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 16px;
+    }
+
+    .container button {
+      width: 90%;
+      padding: 10px;
+      background-color: #00ff55;
+      border: none;
+      border-radius: 4px;
+      color: #fff;
+      font-size: 16px;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+
+    .container button:hover {
+      background-color: #001bb3;
+    }
+
+    .mensaje {
+      margin-top: 15px;
+      font-weight: bold;
+    }
+
+    a {
+      display: block;
+      margin-top: 15px;
+      color: #0004ff;
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <img src="imagenes/logo.png" alt="Logo">
+    <h2>Restablecer Contraseña</h2>
+    <form id="resetForm">
+      <input type="password" id="password" placeholder="Nueva contraseña" required>
+      <button type="submit">Cambiar contraseña</button>
+    </form>
+    <p class="mensaje" id="mensaje"></p>
+    <a href="iniciar_sesion.html">⬅️ Volver al inicio de sesión</a>
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const token = urlParams.get("token");
+
+    document.getElementById("resetForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const password = document.getElementById("password").value;
+      const mensaje = document.getElementById("mensaje");
+
+      try {
+        const res = await fetch(`http://localhost:3000/reset/${token}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password })
+        });
+
+        const data = await res.text();
+        mensaje.innerText = data;
+        mensaje.style.color = data.toLowerCase().includes("correcta") ? "green" : "red";
+      } catch (error) {
+        mensaje.innerText = "Error al conectar con el servidor.";
+        mensaje.style.color = "red";
+      }
+    });
+  </script>
+</body>
+</html>

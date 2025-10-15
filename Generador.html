@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Generador de QR</title>
+
+    <link rel="stylesheet" href="./assets/styles/style.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/boxicons@latest/css/boxicons.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+      body{font-family:Arial,sans-serif;background:#f4f4f4;display:flex;justify-content:center;align-items:center;height:100vh;margin:0;overflow:hidden;background:url("imagenes/fondo1.jpg") no-repeat center/cover;animation:fondoCarrusel 25s infinite}
+      @keyframes fondoCarrusel{0%{background:url("imagenes/fondo1.jpg") no-repeat center/cover}33%{background:url("imagenes/fondo2.jpeg") no-repeat center/cover}66%{background:url("imagenes/fondo3.jpeg") no-repeat center/cover}100%{background:url("imagenes/fondo1.jpg") no-repeat center/cover}}
+      .qr-container{display:flex;justify-content:center;align-items:center;flex-direction:column;min-height:80vh}
+      .qr-box{background:#fff;padding:25px;border-radius:12px;box-shadow:0 6px 15px rgba(0,0,0,.2);text-align:center;width:420px}
+      .qr-box h2{margin-bottom:20px;font-size:1.5rem;color:#333}
+      .inputs{display:flex;flex-direction:column;gap:12px;text-align:left;margin-bottom:12px}
+      label{font-weight:bold;font-size:14px;color:#333}
+      input,select{padding:10px;border:1px solid #ccc;border-radius:8px;font-size:14px;outline:none;width:100%}
+      button{background:#2575fc;color:#fff;padding:12px;border:none;border-radius:8px;font-size:15px;cursor:pointer;margin-top:10px;width:100%}
+      button:hover{background:#1a5fd1}
+      #qrcodeContainer{margin-top:15px}
+      #qrcodeContainer img{max-width:260px;width:100%}
+      #downloadBtn{display:none;margin-top:8px;text-decoration:none;background:#2ecc71;color:#fff;padding:8px 12px;border-radius:6px}
+      .error{margin-top:10px;font-size:14px}
+    </style>
+  </head>
+  <body>
+    <!--HEADER-->
+    <header class="header">
+      <div class="header__container">
+        <img src="imagenes/icono.png" class="header__img" />
+        <div class="header__search">
+          <input type="search" placeholder="Buscar..." class="header__input" />
+          <i class="bx bx-search"></i>
+        </div>
+        <div class="header__toggle">
+          <i class="bx bx-menu" id="header-toggle"></i>
+        </div>
+      </div>
+    </header>
+
+    <!--NAV-->
+    <div class="nav" id="navbar">
+      <nav class="nav__container">
+        <div>
+          <a href="#" class="nav__link nav__logo"><span class="nav__logo-name"> SISTEMAS </span></a>
+          <div class="nav__list">
+            <div class="nav__items">
+              <h3 class="nav__subtitle">Menú</h3>
+              <a href="pruebas.html" class="nav__link"><i class="bx bx-home nav__icon"></i><span class="nav__name">Inicio</span></a>
+            <a href="historial.html" class="nav__link"><i class="bx bx-log-in nav__icon"></i><span class="nav__name">Entradas</span></a>
+            <a href="historial_salidas.html" class="nav__link "><i class="bx bx-log-out nav__icon"></i><span class="nav__name">Salidas</span></a>
+            <a href="generador.html" class="nav__link"><i class="bx bx-qr nav__icon"></i><span class="nav__name">Generar QR</span></a>
+            </div>
+          </div>
+        </div>
+        <a href="#" class="nav__link nav__logout" onclick="cerrarSesion()">
+          <i class="bx bx-log-out nav__icon"></i><span class="nav__name">Cerrar sesión</span>
+        </a>
+      </nav>
+    </div>
+
+    <!--CONTENIDO-->
+    <main>
+      <section class="qr-container">
+        <div class="qr-box">
+          <h2>Generador de Código QR</h2>
+
+          <div class="inputs">
+            <div><label for="nombre">Nombre completo</label><input id="nombre" type="text" /></div>
+            <div><label for="documento">Documento</label><input id="documento" type="text" /></div>
+            <div><label for="telefono">Teléfono</label><input id="telefono" type="tel" /></div>
+
+            <div>
+              <label for="tipo">Tipo de persona</label>
+              <select id="tipo">
+                <option value="">Selecciona una opción</option>
+                <option value="Aprendiz">Aprendiz</option>
+                <option value="Personal">Personal</option>
+                <option value="Visitante">Visitante</option>
+              </select>
+            </div>
+
+            <div id="grupo-ficha">
+              <label for="ficha">Ficha</label>
+              <input id="ficha" type="text" />
+            </div>
+
+            <div id="grupo-motivo">
+              <label for="motivo">Motivo de la visita</label>
+              <input id="motivo" type="text" placeholder="Ej: Reunión, entrega, entrevista..." />
+            </div>
+          </div>
+
+          <button id="generarBtn">Generar QR</button>
+          <small>Escanea el QR con tu teléfono para ver los datos.</small>
+
+          <div id="qrcodeContainer"></div>
+          <a id="downloadBtn" href="#" download="qr.png">Descargar PNG</a>
+
+          <div id="msg" class="error"></div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      // Mostrar/ocultar campos según tipo
+      const tipoSelect = document.getElementById("tipo");
+      const grupoFicha = document.getElementById("grupo-ficha");
+      const grupoMotivo = document.getElementById("grupo-motivo");
+      grupoFicha.style.display = "none";
+      grupoMotivo.style.display = "none";
+
+      tipoSelect.addEventListener("change", () => {
+        if (tipoSelect.value === "Aprendiz") {
+          grupoFicha.style.display = "block";
+          grupoMotivo.style.display = "none";
+          document.getElementById("motivo").value = "";
+        } else if (tipoSelect.value === "Visitante") {
+          grupoFicha.style.display = "none";
+          document.getElementById("ficha").value = "";
+          grupoMotivo.style.display = "block";
+        } else {
+          grupoFicha.style.display = "none";
+          grupoMotivo.style.display = "none";
+          document.getElementById("ficha").value = "";
+          document.getElementById("motivo").value = "";
+        }
+      });
+
+      function cerrarSesion() {
+        Swal.fire({
+          title: "¿Seguro que deseas salir?",
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonText: "Sí, salir",
+          cancelButtonText: "Cancelar",
+        }).then((r) => {
+          if (r.isConfirmed) window.location.href = "iniciar_sesion.html";
+        });
+      }
+
+      // ======= utilidades para esconder token (ancho cero) =======
+      const ZW = {
+        '00': '\u200B', // zero width space
+        '01': '\u200C', // zero width non-joiner
+        '10': '\u200D', // zero width joiner
+        '11': '\u2060'  // word joiner
+      };
+      const INV_SEP = '\u2063'; // invisible separator (delimita el payload)
+
+      function hexToZeroWidth(hex) {
+        const bin = hex.split('')
+          .map(h => parseInt(h,16).toString(2).padStart(4,'0'))
+          .join('');
+        let out = '';
+        for (let i=0; i<bin.length; i+=2) out += ZW[bin.slice(i,i+2)];
+        return out;
+      }
+
+      // Generador de QR (token oculto)
+      document.addEventListener("DOMContentLoaded", () => {
+        const generarBtn = document.getElementById("generarBtn");
+        const cont = document.getElementById("qrcodeContainer");
+        const downloadBtn = document.getElementById("downloadBtn");
+        const msg = document.getElementById("msg");
+
+        generarBtn.addEventListener("click", async (e) => {
+          e.preventDefault();
+          msg.textContent = "";
+          cont.innerHTML = "";
+          downloadBtn.style.display = "none";
+
+          const nombre = document.getElementById("nombre").value.trim();
+          const documento = document.getElementById("documento").value.trim();
+          const ficha = document.getElementById("ficha").value.trim();
+          const telefono = document.getElementById("telefono").value.trim();
+          const tipo = document.getElementById("tipo").value;
+          const motivo = document.getElementById("motivo").value.trim();
+
+          if (!nombre || !documento || !telefono || !tipo) {
+            msg.textContent = "⚠️ Por favor completa todos los campos obligatorios.";
+            msg.style.color = "red";
+            return;
+          }
+
+          try {
+            // 1) Guardar en BD y obtener TOKEN
+            const resp = await fetch("http://localhost:3000/api/generar", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ nombre, documento, telefono, tipo, ficha, motivo })
+            });
+            if (!resp.ok) {
+              const err = await resp.json().catch(() => ({}));
+              throw new Error(err.error || "Error al guardar en el servidor");
+            }
+            const { token } = await resp.json();
+
+            // 2) Texto visible (lo que se quiere mostrar al escanear)
+            let datosVisibles = "📌 Registro:\n";
+            datosVisibles += `🏷️ Tipo: ${tipo}\n`;
+            datosVisibles += `👤 Nombre: ${nombre}\n`;
+            datosVisibles += `🆔 Documento: ${documento}\n`;
+            datosVisibles += `📞 Teléfono: ${telefono}\n`;
+            if (tipo === "Aprendiz" && ficha) datosVisibles += `📂 Ficha: ${ficha}\n`;
+            if (tipo === "Visitante" && motivo) datosVisibles += `💬 Motivo: ${motivo}\n`;
+
+            // 3) Token oculto (delimitado por INV_SEP)
+            const oculto = hexToZeroWidth(token);
+            const textoQR = `${datosVisibles}${INV_SEP}${oculto}${INV_SEP}`;
+
+            // 4) Generar QR con texto (token escondido)
+            const dataUrl = await QRCode.toDataURL(textoQR, { width: 300, margin: 2 });
+            const img = document.createElement("img");
+            img.src = dataUrl;
+            cont.appendChild(img);
+
+            downloadBtn.href = dataUrl;
+            downloadBtn.style.display = "inline-block";
+
+            msg.style.color = "green";
+            msg.textContent = "✅ QR generado (token oculto).";
+          } catch (err) {
+            msg.style.color = "red";
+            msg.textContent = "❌ Error al generar/guardar.";
+            console.error(err);
+          }
+        });
+      });
+    </script>
+  </body>
+</html>

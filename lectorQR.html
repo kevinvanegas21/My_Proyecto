@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lector QR con reanudación</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Librería para QR -->
+  <script src="https://cdn.jsdelivr.net/gh/cozmo/jsQR/dist/jsQR.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body>
+  <div class="row justify-content-center mt-5">
+    <div class="col-sm-4 shadow p-3">
+      <h5 class="text-center">Escanear código QR</h5>
+      <div class="row text-center">
+        <canvas id="qr-canvas" class="img-fluid"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const video = document.createElement("video");
+    const canvasElement = document.getElementById("qr-canvas");
+    const canvas = canvasElement.getContext("2d");
+
+    let scanning = false;
+
+    const encenderCamara = () => {
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+        .then(function (stream) {
+          scanning = true;
+          video.setAttribute("playsinline", true);
+          video.srcObject = stream;
+          video.play();
+          requestAnimationFrame(tick);
+        })
+        .catch(err => {
+          Swal.fire("Error al acceder a la cámara: " + err.message);
+        });
+    };
+
+    function tick() {
+      if (video.readyState === video.HAVE_ENOUGH_DATA) {
+        canvasElement.height = video.videoHeight;
+        canvasElement.width = video.videoWidth;
+        canvas.drawImage(video, 0, 0, canvasElement.width, canvasElement.height);
+
+        const imageData = canvas.getImageData(0, 0, canvasElement.width, canvasElement.height);
+        const code = jsQR(imageData.data, imageData.width, imageData.height);
+
+        if (code) {
+          scanning = false; // detener temporalmente el escaneo
+          Swal.fire(code.data).then(() => {
+            scanning = true; // reactivar escaneo cuando se presiona OK
+            requestAnimationFrame(tick);
+          });
+          return;
+        }
+      }
+
+      if (scanning) {
+        requestAnimationFrame(tick);
+      }
+    }
+
+    const cerrarCamara = () => {
+      scanning = false;
+      video.srcObject?.getTracks().forEach(track => track.stop());
+    };
+
+    // Encender cámara automáticamente al cargar la página
+    window.onload = encenderCamara;
+  </script>
+</body>
+</html>

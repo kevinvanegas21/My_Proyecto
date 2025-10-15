@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recuperar Contraseña</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f4f4;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      overflow: hidden;
+      background: url('imagenes/fondo1.jpg') no-repeat center center/cover;
+      animation: fondoCarrusel 25s infinite;
+    }
+
+    @keyframes fondoCarrusel {
+      0% { background: url('imagenes/fondo1.jpg') no-repeat center center/cover; }
+      33% { background: url('imagenes/fondo2.jpeg') no-repeat center center/cover; }
+      66% { background: url('imagenes/fondo3.jpeg') no-repeat center center/cover; }
+      100% { background: url('imagenes/fondo1.jpg') no-repeat center center/cover; }
+    }
+
+    .recuperar-container {
+      background-color: rgba(255, 255, 255, 0.9);
+      border-radius: 3px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+      width: 450px;
+      padding: 25px;
+      text-align: center;
+    }
+
+    .recuperar-container img {
+      width: 100px;
+      margin-bottom: 20px;
+    }
+
+    .recuperar-container h2 {
+      margin-bottom: 15px;
+      font-size: 24px;
+      color: #333;
+    }
+
+    .recuperar-container p {
+      color: #555;
+      margin-bottom: 20px;
+      font-size: 15px;
+    }
+
+    .recuperar-container input[type="email"] {
+      width: 90%;
+      padding: 10px;
+      margin-bottom: 15px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 16px;
+    }
+
+    .recuperar-container button {
+      width: 90%;
+      padding: 10px;
+      background-color: #00ff55;
+      border: none;
+      border-radius: 4px;
+      color: #fff;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .recuperar-container button:hover {
+      background-color: #001bb3;
+    }
+
+    .recuperar-container a {
+      display: block;
+      margin-top: 15px;
+      color: #0004ff;
+      text-decoration: none;
+    }
+
+    .recuperar-container a:hover {
+      text-decoration: underline;
+    }
+
+    #mensaje {
+      margin-top: 10px;
+      font-size: 15px;
+    }
+  </style>
+</head>
+<body>
+  <div class="recuperar-container">
+    <img src="imagenes/logo.png" alt="Logo">
+    <h2>Recuperar Contraseña</h2>
+    <p>Introduce tu correo electrónico para restablecer tu contraseña:</p>
+    <input type="email" id="correo" placeholder="Correo electrónico" required>
+    <button onclick="recuperar()">Enviar enlace</button>
+    <p id="mensaje"></p>
+    <a href="iniciar_sesion.html">⬅️ Volver al inicio de sesión</a>
+  </div>
+
+  <script>
+    async function recuperar() {
+      const correo = document.getElementById("correo").value.trim();
+      const mensaje = document.getElementById("mensaje");
+
+      if (!correo) {
+        mensaje.textContent = "⚠️ Ingresa un correo válido.";
+        mensaje.style.color = "red";
+        return;
+      }
+
+      try {
+        const res = await fetch("http://localhost:3000/recuperar", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ correo })
+        });
+
+        const data = await res.json();
+
+        if (data.success) {
+          mensaje.textContent = "📧 Revisa tu correo para continuar.";
+          mensaje.style.color = "green";
+        } else {
+          mensaje.textContent = "❌ " + (data.mensaje || data.message);
+          mensaje.style.color = "red";
+        }
+      } catch (error) {
+        mensaje.textContent = "Error de conexión con el servidor.";
+        mensaje.style.color = "red";
+      }
+    }
+  </script>
+</body>
+</html>

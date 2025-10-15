@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lector de QR</title>
+
+    <link rel="stylesheet" href="./assets/styles/style.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/boxicons@latest/css/boxicons.min.css" />
+
+    <!-- Librería para decodificar QR desde canvas -->
+    <script src="https://cdn.jsdelivr.net/gh/cozmo/jsQR/dist/jsQR.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        background-color: #f4f4f4;
+        display: flex; justify-content: center; align-items: center;
+        height: 100vh; margin: 0; overflow: hidden;
+        background: url("imagenes/fondo1.jpg") no-repeat center/cover;
+        animation: fondoCarrusel 25s infinite;
+      }
+      @keyframes fondoCarrusel {
+        0% { background: url("imagenes/fondo1.jpg") no-repeat center/cover; }
+        33% { background: url("imagenes/fondo2.jpeg") no-repeat center/cover; }
+        66% { background: url("imagenes/fondo3.jpeg") no-repeat center/cover; }
+        100% { background: url("imagenes/fondo1.jpg") no-repeat center/cover; }
+      }
+
+      .qr-container { display:flex; justify-content:center; align-items:center; flex-direction:column; min-height: 80vh; }
+      .qr-box { background:#fff; padding:20px; border-radius:12px; box-shadow:0 6px 15px rgba(0,0,0,.2); text-align:center; }
+      .qr-box h2 { margin-bottom: 16px; font-size: 1.4rem; color:#333; }
+      #qr-canvas { width: 100%; max-width: 640px; border:2px solid #ddd; border-radius:10px; box-shadow: 0 4px 10px rgba(0,0,0,.15); }
+    </style>
+  </head>
+  <body>
+    <!-- HEADER -->
+    <header class="header">
+      <div class="header__container">
+        <img src="imagenes/icono.png" class="header__img" />
+        <div class="header__search">
+          <input type="search" placeholder="Buscar..." class="header__input" />
+          <i class="bx bx-search"></i>
+        </div>
+        <div class="header__toggle">
+          <i class="bx bx-menu" id="header-toggle"></i>
+        </div>
+      </div>
+    </header>
+
+    <!-- NAV -->
+    <div class="nav" id="navbar">
+      <nav class="nav__container">
+        <div>
+          <a href="#" class="nav__link nav__logo"><span class="nav__logo-name"> SISTEMAS </span></a>
+          <div class="nav__list">
+            <div class="nav__items">
+              <h3 class="nav__subtitle">Menú</h3>
+              <a href="pruebas.html" class="nav__link"><i class="bx bx-home nav__icon"></i><span class="nav__name">Inicio</span></a>
+            <a href="historial.html" class="nav__link"><i class="bx bx-log-in nav__icon"></i><span class="nav__name">Entradas</span></a>
+            <a href="historial_salidas.html" class="nav__link "><i class="bx bx-log-out nav__icon"></i><span class="nav__name">Salidas</span></a>
+            <a href="generador.html" class="nav__link"><i class="bx bx-qr nav__icon"></i><span class="nav__name">Generar QR</span></a>
+            </div>
+          </div>
+        </div>
+        <a href="#" class="nav__link nav__logout" onclick="cerrarSesion()">
+          <i class="bx bx-log-out nav__icon"></i><span class="nav__name">Cerrar sesión</span>
+        </a>
+      </nav>
+    </div>
+
+    <!-- CONTENIDO -->
+    <main>
+      <section class="qr-container">
+        <div class="qr-box">
+          <h2>Lector de Código QR</h2>
+          <canvas id="qr-canvas"></canvas>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const API_BASE = "http://localhost:3000"; // Cambia si tu server corre en otra IP/puerto
+
+      function cerrarSesion() {
+        Swal.fire({
+          title: "¿Seguro que deseas salir?",
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonText: "Sí, salir",
+          cancelButtonText: "Cancelar",
+        }).then((r) => { if (r.isConfirmed) window.location.href = "iniciar_sesion.html"; });
+      }
+
+      // ===== TOKEN OCULTO (ancho cero) + compatibilidad con TOKEN:xxxx =====
+      const INV_SEP = '\u2063'; // Invisible Separator
+      const ZW_DECODE = {
+        '\u200B': '00', // zero width space
+        '\u200C': '01', // zero width non-joiner
+        '\u200D': '10', // zero width joiner
+        '\u2060': '11'  // word joiner
+      };
+
+      function extractHiddenOrVisibleToken(raw) {
+        // 1) payload oculto: visible [INV_SEP] payloadZW [INV_SEP]
+        const parts = raw.split(INV_SEP);
+        if (parts.length >= 3) {
+          const visible = (parts[0] + parts.slice(2).join('')); // texto-visible sin payload
+          const payload = parts[1] || '';
+          let bits = '';
+          for (const ch of payload) if (ZW_DECODE[ch]) bits += ZW_DECODE[ch];
+          let hex = '';
+          for (let i = 0; i < bits.length; i += 4) {
+            const nibble = bits.slice(i, i+4);
+            if (nibble.length === 4) hex += parseInt(nibble,2).toString(16);
+          }
+          if (hex) return { visible, token: hex };
+          return { visible: raw, token: null }; // si no se pudo decodificar, mostramos todo y sin token
+        }
+
+        // 2) compat: TOKEN:xxxx (lo quitamos del visible)
+        const m = raw.match(/TOKEN\s*:\s*([a-f0-9]+)/i);
+        if (m) {
+          const token = m[1];
+          const visible = raw.replace(m[0], '').trim(); // ocultamos visualmente la línea TOKEN
+          return { visible, token };
+        }
+
+        // 3) sin token
+        return { visible: raw, token: null };
+      }
+
+      // ===== Cámara + Lector =====
+      const video = document.createElement("video");
+      const canvasElement = document.getElementById("qr-canvas");
+      const ctx = canvasElement.getContext("2d");
+
+      let scanning = false;
+      let cooldown = false;
+
+      async function registrarIngreso(token) {
+        const r = await fetch(`${API_BASE}/api/escanear`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token })
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+        return j; // contiene { message, nombre, tipo_usuario, usos_restantes?, accion }
+      }
+
+      function showResult(textoVisible, payloadOK, errorMsg) {
+        if (payloadOK) {
+          const { message, nombre, tipo_usuario, usos_restantes, accion } = payloadOK;
+          const extraUsos = (typeof usos_restantes === "number")
+            ? `<br>♻️ Usos restantes: <b>${usos_restantes}</b>` : "";
+          const extraAccion = accion
+            ? `<br>🚪 Movimiento: <b>${accion === 'ingreso' ? 'Ingreso' : 'Salida'}</b>` : "";
+
+          Swal.fire({
+            icon: "success",
+            title: "Validación correcta",
+            html:
+              `<div style="text-align:left">
+                 <b>Contenido del QR:</b>
+                 <pre style="white-space:pre-wrap">${textoVisible}</pre>
+                 <hr>
+                 ✅ <b>${message || "Acceso válido"}</b><br>
+                 👤 ${nombre || "-"}<br>
+                 🏷️ ${tipo_usuario || "-"}
+                 ${extraAccion}
+                 ${extraUsos}
+               </div>`
+          });
+        } else {
+          Swal.fire({
+            icon: "error",
+            title: "No se pudo registrar",
+            html:
+              `<div style="text-align:left">
+                 <b>Contenido del QR:</b>
+                 <pre style="white-space:pre-wrap">${textoVisible}</pre>
+                 <hr>
+                 ❌ ${errorMsg}
+               </div>`
+          });
+        }
+      }
+
+      function startCamera() {
+        navigator.mediaDevices
+          .getUserMedia({ video: { facingMode: "environment" } })
+          .then((stream) => {
+            scanning = true;
+            video.setAttribute("playsinline", true);
+            video.srcObject = stream;
+            video.play();
+            requestAnimationFrame(tick);
+          })
+          .catch((err) => {
+            Swal.fire("Error al acceder a la cámara: " + err.message);
+          });
+      }
+
+      async function handleCode(rawText) {
+        if (cooldown) return;
+        cooldown = true; scanning = false;
+
+        const { visible, token } = extractHiddenOrVisibleToken(rawText);
+
+        if (!token) {
+          showResult(visible, null, "Este QR no contiene token válido u oculto.");
+        } else {
+          try {
+            const payload = await registrarIngreso(token);
+            showResult(visible, payload, null);
+          } catch (e) {
+            showResult(visible, null, e.message || "Error desconocido");
+          }
+        }
+
+        setTimeout(() => { cooldown = false; scanning = true; requestAnimationFrame(tick); }, 500);
+      }
+
+      function tick() {
+        if (video.readyState === video.HAVE_ENOUGH_DATA) {
+          canvasElement.height = video.videoHeight;
+          canvasElement.width = video.videoWidth;
+          ctx.drawImage(video, 0, 0, canvasElement.width, canvasElement.height);
+
+          const imageData = ctx.getImageData(0, 0, canvasElement.width, canvasElement.height);
+          const code = jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: "dontInvert" });
+          if (code && code.data) { handleCode(code.data); return; }
+        }
+        if (scanning) requestAnimationFrame(tick);
+      }
+
+      window.onload = startCamera;
+    </script>
+  </body>
+</html>
